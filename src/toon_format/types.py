@@ -6,7 +6,7 @@ Defines type aliases and TypedDict classes for JSON values, encoding/decoding
 options, and internal types used throughout the package.
 """
 
-from typing import Any, Dict, List, Literal, TypedDict, Union
+from typing import Any, Dict, List, Literal, Optional, TypedDict, Union
 
 # JSON-compatible types
 JsonPrimitive = Union[str, int, float, bool, None]
@@ -23,7 +23,8 @@ class EncodeOptions(TypedDict, total=False):
     """Options for TOON encoding.
 
     Attributes:
-        indent: Number of spaces per indentation level (default: 2)
+        indent: Number of spaces per indentation level for TOON input (default: 2)
+        json_indent: Number of spaces for JSON output indentation (default: None)
         delimiter: Delimiter character for arrays (default: comma)
         lengthMarker: Optional marker to prefix array lengths (default: False)
     """
@@ -51,13 +52,15 @@ class DecodeOptions:
     """Options for TOON decoding.
 
     Attributes:
-        indent: Number of spaces per indentation level (default: 2)
+        indent: Number of spaces per indentation level for TOON input (default: 2)
+        json_indent: Number of spaces for JSON output indentation (default: None)
         strict: Enable strict validation (default: True)
     """
 
-    def __init__(self, indent: int = 2, strict: bool = True) -> None:
+    def __init__(self, indent: int = 2, strict: bool = True, json_indent: Optional[int] = None) -> None:
         self.indent = indent
         self.strict = strict
+        self.json_indent = json_indent
 
 
 # Depth type for tracking indentation level
