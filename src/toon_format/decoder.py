@@ -8,7 +8,8 @@ lenient parsing modes, handles all TOON syntax forms (objects, arrays, primitive
 and validates array lengths and delimiters.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
+import json
 
 from ._literal_utils import is_boolean_or_null_literal, is_numeric_literal
 from ._parsing_utils import (
@@ -228,7 +229,9 @@ def split_key_value(line: str) -> Tuple[str, str]:
     return (key, value)
 
 
-def decode(input_str: str, options: Optional[DecodeOptions] = None) -> JsonValue:
+def decode(
+    input_str: str, options: Optional[DecodeOptions] = None
+) -> Union[JsonValue, str]:
     """Decode a TOON-formatted string to a Python value.
 
     Args:
@@ -273,6 +276,8 @@ def decode(input_str: str, options: Optional[DecodeOptions] = None) -> JsonValue
     # Check for empty input (per spec Section 8: empty/whitespace-only → empty object)
     non_blank_lines = [ln for ln in lines if not ln.is_blank]
     if not non_blank_lines:
+        if options.json_indent is not None:
+            return json.dumps({}, indent=options.json_indent)
         return {}
 
     # Determine root form (Section 5)
@@ -282,7 +287,10 @@ def decode(input_str: str, options: Optional[DecodeOptions] = None) -> JsonValue
     header_info = parse_header(first_line.content)
     if header_info is not None and header_info[0] is None:  # No key = root array
         # Root array
-        return decode_array(lines, 0, 0, header_info, strict)
+        decoded_value = decode_array(lines, 0, 0, header_info, strict)
+        if options.json_indent is not None:
+            return json.dumps(decoded_value, indent=options.json_indent)
+        return decoded_value
 
     # Check if it's a single primitive
     if len(non_blank_lines) == 1:
@@ -295,10 +303,16 @@ def decode(input_str: str, options: Optional[DecodeOptions] = None) -> JsonValue
             # Not a key-value, check if it's a header
             if header_info is None:
                 # Single primitive
-                return parse_primitive(line_content)
+                decoded_value = parse_primitive(line_content)
+                if options.json_indent is not None:
+                    return json.dumps(decoded_value, indent=options.json_indent)
+                return decoded_value
 
     # Otherwise, root object
-    return decode_object(lines, 0, 0, strict)
+    decoded_value = decode_object(lines, 0, 0, strict)
+    if options.json_indent is not None:
+        return json.dumps(decoded_value, indent=options.json_indent)
+    return decoded_value
 
 
 def decode_object(

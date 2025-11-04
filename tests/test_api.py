@@ -286,3 +286,70 @@ class TestRoundtrip:
         toon = encode(original, {"lengthMarker": "#"})
         decoded = decode(toon)
         assert decoded == original
+
+
+class TestDecodeJsonIndent:
+    """Test decode() function with the new json_indent option."""
+
+    def test_decode_with_json_indent_returns_string(self):
+        """When json_indent is set, decode should return a JSON string."""
+        toon = "name: Alice\nage: 30"
+        result = decode(toon, json_indent=2)
+        assert isinstance(result, str)
+        expected = '{\n  "name": "Alice",\n  "age": 30\n}'
+        assert result == expected
+
+    def test_decode_with_json_indent_zero(self):
+        """When json_indent is 0, decode should return a compact JSON string."""
+        toon = "name: Alice\nage: 30"
+        result = decode(toon, json_indent=0)
+        assert isinstance(result, str)
+        expected = '{\n"name": "Alice",\n"age": 30\n}'
+        # json.dumps(..., indent=0) produces a newline after each key/value,
+        # but no spaces for indentation. The standard library's output for
+        # indent=0 is actually a bit different from what one might expect
+        # for a truly compact JSON string (which is indent=None).
+        # Let's test against the expected output for indent=0.
+        # The standard json.dumps(..., indent=0) output is:
+        # '{\n"name": "Alice",\n"age": 30\n}'
+        assert result == expected
+
+    def test_decode_with_json_indent_none(self):
+        """When json_indent is None, decode should return a Python object."""
+        toon = "name: Alice\nage: 30"
+        result = decode(toon, json_indent=None)
+        assert isinstance(result, dict)
+        assert result == {"name": "Alice", "age": 30}
+
+    def test_decode_with_json_indent_and_options_object(self):
+        """json_indent should work when passed via DecodeOptions object."""
+        toon = "name: Alice\nage: 30"
+        options = DecodeOptions(json_indent=4)
+        result = decode(toon, options=options)
+        assert isinstance(result, str)
+        expected = '{\n    "name": "Alice",\n    "age": 30\n}'
+        assert result == expected
+
+    def test_decode_root_array_with_json_indent(self):
+        """Root array should be converted to indented JSON array."""
+        toon = "[3]: a,b,c"
+        result = decode(toon, json_indent=2)
+        assert isinstance(result, str)
+        expected = '[\n  "a",\n  "b",\n  "c"\n]'
+        assert result == expected
+
+    def test_decode_root_primitive_with_json_indent(self):
+        """Root primitive should be converted to indented JSON primitive."""
+        toon = "hello world"
+        result = decode(toon, json_indent=2)
+        assert isinstance(result, str)
+        expected = '"hello world"'
+        assert result == expected
+
+    def test_decode_empty_string_with_json_indent(self):
+        """Empty string should be converted to indented empty JSON object."""
+        toon = ""
+        result = decode(toon, json_indent=2)
+        assert isinstance(result, str)
+        expected = '{}' # json.dumps({}, indent=2) is just "{}"
+        assert result == expected
